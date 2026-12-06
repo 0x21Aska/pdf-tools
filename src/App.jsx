@@ -161,10 +161,7 @@ export default function App() {
   return (
     <div className="page">
       <header className="nav">
-        <div className="brand">
-          <img src="./logoAska.png" alt="Aska logo" className="brandlogo" />
-          <span className="logo">uniora<sup>PDF</sup></span>
-        </div>
+        <div className="logo">uniora<sup>PDF</sup></div>
         <div className="navright">
           <span className="pill">100% Local · No Upload</span>
           <button className="toggle" onClick={toggle} aria-label="Toggle dark mode">{dark ? '☀ Lumos' : '☾ Nox'}</button>
