@@ -164,7 +164,7 @@ export default function App() {
         <div className="logo">uniora<sup>PDF</sup></div>
         <div className="navright">
           <span className="pill">100% Local · No Upload</span>
-          <button className="toggle" onClick={toggle} aria-label="Toggle dark mode">{dark ? '☀ Light' : '☾ Dark'}</button>
+          <button className="toggle" onClick={toggle} aria-label="Toggle dark mode">{dark ? '☀ Lumos' : '☾ Nox'}</button>
         </div>
       </header>
 
