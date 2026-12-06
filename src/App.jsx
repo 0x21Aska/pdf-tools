@@ -57,6 +57,9 @@ function Compress() {
 
   useEffect(() => { setDirty('compress', !!file) }, [file])
 
+  // A new file invalidates the previous result and message.
+  useEffect(() => { setUrl(''); setMsg(''); setPct(0) }, [file])
+
   useEffect(() => {
     if (!file) { setEst(null); return }
     const ctrl = new AbortController()
@@ -71,11 +74,15 @@ function Compress() {
     if (!file) { alert('Please select a PDF first.'); return }
     setBusy(true); setUrl(''); setMsg('Reading PDF…')
     try {
-      const bytes = await compressPdf(file, mode, (p, t) => { setPct(p); setMsg(t + '…') })
+      const { bytes, rasterised, inflated } = await compressPdf(file, mode, (p, t) => { setPct(p); setMsg(t + '…') })
       const u = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }))
       setUrl(u); setPct(100)
       const saved = ((1 - bytes.length / file.size) * 100).toFixed(1)
-      setMsg(`Done — Original ${fmt(file.size)} → Result ${fmt(bytes.length)} (${saved}% smaller)`)
+      if (inflated) {
+        setMsg(`This PDF is already compact (mostly text) — output kept at original size ${fmt(bytes.length)} with no quality loss.`)
+      } else {
+        setMsg(`Done — Original ${fmt(file.size)} → Result ${fmt(bytes.length)} (${saved}% smaller, ${rasterised} of ${est?.[mode]?.pages ?? '?'} pages re-rendered).`)
+      }
     } catch (e) { setMsg('Failed: ' + e.message) }
     finally { setBusy(false) }
   }
@@ -106,7 +113,19 @@ function Compress() {
           Selected <b>{PRESETS[mode].label}</b>: about <b>{sel.saved >= 0 ? sel.saved.toFixed(0) + '% smaller' : Math.abs(sel.saved).toFixed(0) + '% larger'}</b> ({fmt(file.size)} → ~{fmt(sel.est)}, {sel.pages} pages).
         </p>
       )}
-      {(pct > 0 || msg) && <div className="bar"><i style={{ width: pct + '%' }} /><span>{msg}</span></div>}
+      {file && !estBusy && est && Object.values(est).every((s) => s.saved < 1) && (
+        <div className="notice" role="status">
+          <b>✓ This PDF is already compact.</b>
+          <span>It is mostly text, so there is almost nothing left to squeeze out. Running Compress will keep your file at its original size with no quality loss — nothing will get bigger.</span>
+        </div>
+      )}
+      {(pct > 0 || msg) && <div className={'bar' + (msg.startsWith('This PDF is already compact') ? ' done-note' : '')}><i style={{ width: pct + '%' }} /><span>{msg}</span></div>}
+      {msg.startsWith('This PDF is already compact') && (
+        <div className="notice" role="status">
+          <b>✓ Kept at original quality.</b>
+          <span>Your file was already optimised, so uniora returned it unchanged rather than making it larger.</span>
+        </div>
+      )}
       <button className="cta" disabled={busy} onClick={run}>{busy ? 'Processing…' : 'Compress Now'}</button>
       {url && <a className="dl" href={url} download={file.name.replace(/\.pdf$/i, '') + '-uniora.pdf'}>↓ Download Result</a>}
     </div>
